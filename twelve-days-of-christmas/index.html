@@ -162,7 +162,7 @@
   }
   #score { color: var(--paper-ink); }
   #score svg { display: block; }
-  #score .abcjs-note, #score .abcjs-rest { cursor: pointer; }
+  #score .abcjs-note, #score .abcjs-rest, #score .abcjs-tab-number { cursor: pointer; }   /* abcjs sets cursor="default" on tab numbers */
   #score .now, #score .now path { fill: var(--accent); color: var(--accent); }
   #score .overlay { pointer-events: none; }
   #score .ball { fill: var(--accent); }
@@ -191,6 +191,7 @@
     .beats i.down { width: 14px; height: 14px; }
     .beats i.half { width: 12.5px; height: 12.5px; }
     .counter .where span { overflow: hidden; text-overflow: ellipsis; max-width: 112px; }
+    .counter .where .lp, .counter .where .ls { display: none; }   /* bar 34: just "12 drummers" */
     .beats { gap: 6px; }
     .more-toggle { display: inline-flex; order: 1; }
     .tempo { order: 2; }
@@ -274,7 +275,7 @@
       Playback follows the road map through all twelve days. Days 1–5 are written out (bars 1–31). For each of days 6–12
       it goes back to the sign at bar 32 (D.S.) and plays bar 34 once for every gift from the day's own down to the six
       geese (once on day 6, seven times on day 12), then takes the 1st ending (bar 41) on days 6–11 and the 2nd ending
-      (bar 42) on day 12. The counter names the day, and on bar 34 the gift; the day menu jumps to the start of a day.
+      (bar 42) on day 12. The counter names the day (from its “On the”), and on bar 34 the gift; the day menu jumps to a day’s “On the”.
     </p>
     <p class="hint">
       The sheet marks ♩ = 120; the page starts at 100. The count-in is three beats, so the pickup (“On the”) lands on
@@ -302,7 +303,7 @@
     /* 2 */ { m: `"C"AB"D7"cA "G"B3 c` },
     /* 3 */ { m: `d2 "C"ec "G"BG "D7"A2` },
     /* 4 */ { m: `"G"G6 DD` },
-    /* 5 */ { m: `D2 GG "Em7"G2 FG` },
+    /* 5 */ { m: `DGGG "Em7"G2 FG` },   // "sec-ond": eighths, unlike the other days' quarter
     /* 6 */ { m: `"C"AB"D7"cA "G"B4` },
     /* 7 */ { m: `"D7"d2 AB c2 Bc` },
     /* 8 */ { m: `"G"d2 "C"ec "G"BG "D7"A2` },
@@ -363,8 +364,9 @@
   var DRUM = 'dddd 76 77 77 77 112 72 72 72';   // four quarter-note clicks per bar
   var DRUM_3 = 'ddd 76 77 77 112 72 72';         // three, for the 3/4 bars
 
-  var GIFTS = { 6: '6 geese a-laying', 7: '7 swans a-swimming', 8: '8 maids a-milking', 9: '9 ladies dancing',
-                10: '10 lords a-leaping', 11: '11 pipers piping', 12: '12 drummers drumming' };
+  // Gift names for the counter on bar 34: on a phone only the first part fits.
+  var GIFTS = { 6: ['6 geese', ' a-laying'], 7: ['7 swans', ' a-swimming'], 8: ['8 maids', ' a-milking'], 9: ['9 ladies', ' dancing'],
+                10: ['10 lords', ' a-leaping'], 11: ['11 pipers', ' piping'], 12: ['12 drummers', ' drumming'] };
 
   // Play order: days 1–5 straight through; then, for each of days 6–12, D.S. back to bar 32,
   // bar 34 once per gift from the day's own down to the six geese, and the 1st ending (2nd on day 12).
@@ -378,10 +380,12 @@
     add(23, 31, 5);
     for (var day = 6; day <= 12; day++) {
       add(32, 33, day);
-      for (var g = day; g >= 6; g--) out.push({ bar: 34, day: day, label: 'Day ' + day + ' · ' + GIFTS[g], beats: 3 });
+      for (var g = day; g >= 6; g--) out.push({ bar: 34, day: day, gift: g, label: 'Day ' + day + ' · ' + GIFTS[g].join(''), beats: 3 });
       add(35, 40, day);
       add(day < 12 ? 41 : 42, day < 12 ? 41 : 42, day);
     }
+    // A day's last bar ends with the next day's pickup ("On the", beat 4), which counts as the next day.
+    out.forEach(function (o, i) { if (out[i + 1] && out[i + 1].day !== o.day) o.pickupDay = out[i + 1].day; });
     return out;
   }
   var ORDER = playOrder();
@@ -446,19 +450,25 @@
   var visStart = {};   // bar number -> offset of its text in the printed ABC
   function buildVisualAbc() {
     var lines = layoutMode === 'compact' ? COMPACT_LINES : SHEET_LINES;
-    var abc = header(false), meter = '4/4';
+    var abc = header(false), meter = '4/4', warned = false;
     lines.forEach(function (r) {
-      // number every line as the sheet does (the pickup isn't counted)
-      if (r[0] > 0) abc += '%%setbarnb ' + r[0] + '\n';
+      // number every line as the sheet does (the pickup isn't counted); after a warning time
+      // signature at the end of the line before, abcjs shows one less than it is told
+      if (r[0] > 0) abc += '%%setbarnb ' + (r[0] + (warned ? 1 : 0)) + '\n';
+      warned = false;
       for (var n = r[0]; n <= r[1]; n++) {
         var b = BARS[n];
-        // a time change at the start of a line is printed there (and, as a warning, at the end of the line before)
+        // a time change at the start of a line is printed there, from a field line (the inline
+        // field at the end of the line before only draws the warning there)
         if (b.meter !== meter) { abc += n === r[0] ? 'M:' + b.meter + '\n' : '[M:' + b.meter + '] '; meter = b.meter; }
         if (b.open) abc += b.open + ' ';
         visStart[n] = abc.length;
         abc += b.text + ' ' + b.bar;
         // mid-line, an ending bracket goes right after the bar line before it ("|[1", '||["7."')
-        if (n === r[1]) abc += '\n';
+        if (n === r[1]) {
+          warned = n < LAST && BARS[n + 1].meter !== meter;
+          abc += (warned ? ' [M:' + BARS[n + 1].meter + ']' : '') + '\n';
+        }
         else if (BARS[n + 1].open.charAt(0) !== '[') abc += ' ';
       }
     });
@@ -668,17 +678,21 @@
   // The pickup and the last bar are short 4/4 bars: they show four beats, the pickup on its last.
   function barDots(m) { return BARS[m.bar].meter === '3/4' ? 3 : 4; }
   function position(t) {
-    var mpb = msPerBeat(), beatF = t / mpb;
+    var mpb = msPerBeat(), beatF = t / mpb + 1e-6;   // a position on a beat counts as that beat
     if (beatF < countInBeats()) return { countIn: true, beats: 4, beat: Math.floor(beatF) };
     beatF -= countInBeats();
     for (var i = 0; i < ORDER.length; i++) {
       var m = ORDER[i];
       var lead = m.bar === 0 ? barDots(m) - m.beats : 0;
-      if (beatF < m.beats) return { m: m, idx: i, beats: barDots(m), beat: lead + Math.floor(beatF) };
+      if (beatF < m.beats) {
+        var beat = Math.floor(beatF);
+        var day = m.pickupDay && beat === m.beats - 1 ? m.pickupDay : m.day;
+        return { m: m, idx: i, beats: barDots(m), beat: lead + beat, day: day };
+      }
       beatF -= m.beats;
     }
     var lm = ORDER[ORDER.length - 1];
-    return { m: lm, idx: ORDER.length - 1, beats: barDots(lm), beat: lm.beats - 1 };
+    return { m: lm, idx: ORDER.length - 1, beats: barDots(lm), beat: lm.beats - 1, day: lm.day };
   }
   function barStartMs(orderIdx) {
     var beats = 0;
@@ -726,9 +740,10 @@
             x = a.x + (b.x - a.x) * p;
             y = a.y + (b.y - a.y) * p - H * 4 * p * (1 - p);
           } else if (p < 0.5) {
-            // jumping to another line, or back for a repeat: fade out here, fade in there
+            // jumping to another line, or back for a repeat or the D.S.: fade out here, fade in there,
+            // drifting no further right than it drifts in (not across the rest of the line)
             var q = p * 2;
-            x = a.x + ((lineRight[a.line] || a.x + 30) - a.x) * q;
+            x = a.x + Math.min((lineRight[a.line] || a.x + 30) - a.x, 34) * q;
             y = a.y - H * Math.sin(q * Math.PI / 2);
             opacity = 1 - q;
           } else {
@@ -754,7 +769,7 @@
   var shownBeats = -1, shownKey = '', shownBeat = -2, dayHold = null;
   function drawCounter(t, active) {
     var pos = position(t);
-    var key = pos.countIn ? 'c' : pos.m.bar + '|' + pos.idx;
+    var key = pos.countIn ? 'c' : pos.m.bar + '|' + pos.idx + '|' + pos.day;
     if (pos.beats !== shownBeats || (pos.countIn ? 'c' : 'm') !== shownKey.charAt(0)) {
       beatsEl.innerHTML = '';
       for (var i = 0; i < pos.beats; i++) {
@@ -771,10 +786,12 @@
       if (pos.countIn) { barLabel.textContent = 'Count-in'; sectionLabel.textContent = 'get ready…'; }
       else {
         barLabel.textContent = pos.m.bar === 0 ? 'Pickup' : 'Bar ' + pos.m.bar;
-        sectionLabel.textContent = pos.m.label;
-        // after a jump from the day menu, the menu keeps the chosen day through the beat before it starts
-        if (dayHold && (pos.m.day === dayHold.day || Date.now() > dayHold.expires)) dayHold = null;
-        if (!dayHold && document.activeElement !== daySel) daySel.value = String(pos.m.day);
+        var g = pos.m.gift && GIFTS[pos.m.gift];
+        if (g) sectionLabel.innerHTML = '<span class="lp">Day ' + pos.day + ' · </span>' + g[0] + '<span class="ls">' + g[1] + '</span>';
+        else sectionLabel.textContent = 'Day ' + pos.day;
+        // after a jump from the day menu, the menu keeps the chosen day until the jump has landed
+        if (dayHold && (pos.day === dayHold.day || Date.now() > dayHold.expires)) dayHold = null;
+        if (!dayHold && document.activeElement !== daySel) daySel.value = String(pos.day);
       }
     }
     var b = active ? pos.beat : -1;
@@ -944,9 +961,13 @@
         saveSettings();
         if (rerender || wantedLayout() !== layoutMode) render();
         else buildPlay();
-        if (!sc.isLoaded) { sc.setTune(playObj, false, audioParams()); return; }
+        // setTune turns abcjs's loop off; the Loop option stays on, so turn it back on
+        if (!sc.isLoaded) { sc.setTune(playObj, false, audioParams()); syncLoop(); return; }
         setStatus('Loading…');
-        return sc.setTune(playObj, true, audioParams()).then(function () {
+        var tuned = sc.setTune(playObj, true, audioParams());
+        syncLoop();
+        return tuned.then(function () {
+          syncLoop();
           setStatus('');
           if (hadPosition && musicBeats > 0) seekMs(countInMs() + musicBeats * msPerBeat());
           if (wasPlaying) { if (sc.timer && sc.timer.pausedPercent != null) sc.percent = sc.timer.pausedPercent; return sc.play(); }
@@ -978,13 +999,14 @@
   bindCheck('optChords', 'chords', false);
   bindCheck('optTab', 'tab', true);
   bindCheck('optFollow', 'follow', false, function () {});
-  bindCheck('optLoop', 'loop', false, function () { if (!!sc.isLooping !== S.loop) sc.toggleLoop(); });
+  function syncLoop() { if (!!sc.isLooping !== S.loop) sc.toggleLoop(); }
+  bindCheck('optLoop', 'loop', false, syncLoop);
 
-  // Each day starts one beat before its pickup ("On the"); day 1 from the very start.
+  // Each day starts at its pickup ("On the", the last beat of the bar before); day 1 from the very start.
   function dayStartMs(day) {
     for (var i = 0; i < ORDER.length; i++) {
       if (ORDER[i].day !== day) continue;
-      return i === 0 ? 0 : barStartMs(i - 1) + (ORDER[i - 1].beats - 2) * msPerBeat();
+      return i === 0 ? 0 : barStartMs(i - 1) + (ORDER[i - 1].beats - 1) * msPerBeat();
     }
     return 0;
   }
