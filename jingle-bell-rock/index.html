@@ -162,7 +162,7 @@
   }
   #score { color: var(--paper-ink); }
   #score svg { display: block; }
-  #score .abcjs-note, #score .abcjs-rest { cursor: pointer; }
+  #score .abcjs-note, #score .abcjs-rest, #score .abcjs-tab-number { cursor: pointer; }   /* abcjs sets cursor="default" on tab numbers */
   #score .now, #score .now path { fill: var(--accent); color: var(--accent); }
   #score .overlay { pointer-events: none; }
   #score .ball { fill: var(--accent); }
@@ -662,7 +662,7 @@
           } else if (p < 0.5) {
             // jumping to another line, or back for a repeat: fade out here, fade in there
             var q = p * 2;
-            x = a.x + ((lineRight[a.line] || a.x + 30) - a.x) * q;
+            x = a.x + Math.min((lineRight[a.line] || a.x + 30) - a.x, 34) * q;   // not across the rest of the line
             y = a.y - H * Math.sin(q * Math.PI / 2);
             opacity = 1 - q;
           } else {
@@ -879,9 +879,13 @@
         sc.cursorControl.extraMeasuresAtBeginning = S.countIn ? 1 : 0;
         if (rerender || wantedLayout() !== layoutMode) render();
         else buildTimeline(playObj.setTiming(S.bpm, S.countIn ? 1 : 0));
-        if (!sc.isLoaded) { sc.setTune(playObj, false, audioParams()); return; }
+        // setTune turns abcjs's loop off; the Loop option stays on, so turn it back on
+        if (!sc.isLoaded) { sc.setTune(playObj, false, audioParams()); syncLoop(); return; }
         setStatus('Loading…');
-        return sc.setTune(playObj, true, audioParams()).then(function () {
+        var tuned = sc.setTune(playObj, true, audioParams());
+        syncLoop();
+        return tuned.then(function () {
+          syncLoop();
           setStatus('');
           if (hadPosition && musicBeats > 0) seekMs(countInMs() + musicBeats * msPerBeat());
           if (wasPlaying) { if (sc.timer && sc.timer.pausedPercent != null) sc.percent = sc.timer.pausedPercent; return sc.play(); }
@@ -913,7 +917,8 @@
   bindCheck('optChords', 'chords', false);
   bindCheck('optTab', 'tab', true);
   bindCheck('optFollow', 'follow', false, function () {});
-  bindCheck('optLoop', 'loop', false, function () { if (!!sc.isLooping !== S.loop) sc.toggleLoop(); });
+  function syncLoop() { if (!!sc.isLooping !== S.loop) sc.toggleLoop(); }
+  bindCheck('optLoop', 'loop', false, syncLoop);
 
   var inst = $('inst');
   inst.value = String(S.program);
