@@ -2,8 +2,10 @@
 
 Single-page, play-along melodies with a bouncing ball that lands on each note at the moment it should sound.
 
+**Index of all the tunes:** https://nickyfoto.github.io/sound-of-silence/
+
 **Live pages:**
-- *The Sound of Silence* (words and music by Paul Simon), E minor: https://nickyfoto.github.io/sound-of-silence/
+- *The Sound of Silence* (words and music by Paul Simon), E minor: https://nickyfoto.github.io/sound-of-silence/the-sound-of-silence/
 - *Mystical Magical* (words and music by Benson Boone, Jackson Lafrantz Larsen, Steve Kipner, Terry Shaddick and Evan Blair), C major: https://nickyfoto.github.io/sound-of-silence/mystical-magical/
 - *Jingle Bells* (James Lord Pierpont, easy guitar arrangement by Peter Edvinsson), G major, with guitar tab: https://nickyfoto.github.io/sound-of-silence/jingle-bells/
 - *Jingle Bells (Easy)* (James Lord Pierpont, easy guitar tab by Tab Hero), C major, with guitar tab: https://nickyfoto.github.io/sound-of-silence/jingle-bells-easy/
@@ -15,6 +17,8 @@ Single-page, play-along melodies with a bouncing ball that lands on each note at
 - *Joy to the World* (Lowell Mason, easy guitar tab by Tab Hero), D major, with guitar tab: https://nickyfoto.github.io/sound-of-silence/joy-to-the-world/
 - *We Wish You a Merry Christmas* (traditional English carol, easy guitar tab by Tab Hero), G major, with guitar tab: https://nickyfoto.github.io/sound-of-silence/we-wish-you-a-merry-christmas/
 - *God Rest Ye Merry, Gentlemen* (traditional English carol, easy guitar tab by Tab Hero), E minor, with guitar tab: https://nickyfoto.github.io/sound-of-silence/god-rest-ye-merry-gentlemen/
+
+The index lists every tune with its opening notes; pointing at one sends the ball along them. A new page needs a row there too (in the root `index.html`).
 
 What each page does:
 - The current note is highlighted while the ball moves from note to note.

@@ -74,6 +74,9 @@
     margin: 0 0 6px;
   }
   .sub { color: var(--muted); margin: 0; font-size: 14px; }
+  .home { display: inline-block; margin: 0 0 8px; color: var(--muted); font-size: 13px; text-underline-offset: 3px; }
+  .home:hover { color: var(--accent); }
+  .home:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 3px; }
 
   /* ---------- transport ---------- */
   .transport {
@@ -205,6 +208,7 @@
 <body>
   <div class="wrap">
     <header class="top">
+      <a class="home" href="../index.html">All tunes</a>
       <h1>God Rest Ye Merry, Gentlemen</h1>
       <p class="sub">Traditional English carol · easy guitar tab by Tab Hero · E minor · 19 bars, played twice</p>
     </header>
